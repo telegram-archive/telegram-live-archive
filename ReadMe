@@ -1,0 +1,70 @@
+# Telegram Live Archive
+
+**Real-time, incremental archiving of your Telegram conversations: texts, albums and media, organized and deduplicated.**
+
+Unlike Telegram Desktop's manual export, this tool runs continuously. Every new message is captured as it arrives, stored in a portable structure, and indexed in SQLite for deduplication.
+
+## Features
+
+- **Live and incremental**: backfills your existing history once, then captures new messages in real time (Telethon).
+- **JSON Lines + Markdown**: one `conversation.jsonl` (one message per line) and a readable `conversation.md` per chat. Albums are kept together.
+- **Media deduplication**: each media file is stored once in `_medias/` and indexed in SQLite. Chats link to it with relative symlinks.
+- **Per-chat exclusions**: skip chats by ID or title.
+- **Stats**: `python archive.py stats` prints messages, media, period and size per chat.
+- **External drive support**: data goes to your external drive when mounted, stays local when not, and is merged and moved on the next plug-in without duplicates.
+
+## Installation
+
+Requires macOS or Linux, Python 3.10+, a Telegram account and your own API credentials ([get them here](https://my.telegram.org/apps)).
+
+```bash
+git clone https://github.com/telegram-archive/telegram-live-archive.git
+cd telegram-live-archive
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+export TG_API_ID="your_api_id"
+export TG_API_HASH="your_api_hash"
+
+python archive.py
+```
+
+The first run asks for your phone number and login code.
+
+## Usage
+
+```bash
+python archive.py          # backfill history, then capture live
+python archive.py stats    # overview of the archive
+```
+
+Settings are at the top of `archive.py`:
+
+| Setting | Meaning |
+|---|---|
+| `FAIRE_BACKFILL` | `True` fetches existing history at startup |
+| `EXCLUSIONS_IDS` / `EXCLUSIONS` | Chats to skip, by ID (stable) or by title |
+| `VOLUME` | Mount point of your external drive |
+
+## Output structure
+
+```
+<root>/
+  conversations/
+    <chat>/
+      conversation.jsonl
+      conversation.md
+      medias/            # symlinks to _medias
+  _medias/               # deduplicated media store
+~/telegram-archive/_index.sqlite
+```
+
+## Security and privacy
+
+- The `archive.session` file gives **full access to your Telegram account**. Never share it or commit it (it is in `.gitignore`).
+- The archive contains other people's private messages. Store it accordingly.
+- The tool uses your own account to archive your own conversations. Telegram may limit accounts that download too aggressively.
+
+## License
+
+MIT
